@@ -14,6 +14,9 @@ import { CheckinsModule } from './checkins/checkins.module';
 import { MemoryModule } from './memory/memory.module';
 import { HardMomentsModule } from './hard-moments/hard-moments.module';
 import { DatabaseModule } from './database/database.module';
+import { DevotionModule } from './devotion/devotion.module';
+import { BaileysModule } from './baileys/baileys.module';
+import { LlmModule } from './llm/llm.module';
 
 dotenv.config();
 
@@ -30,6 +33,9 @@ dotenv.config();
     MemoryModule,
     HardMomentsModule,
     DatabaseModule,
+    DevotionModule,
+    BaileysModule,
+    LlmModule,
   ],
   controllers: [AppController],
   providers: [AppService],

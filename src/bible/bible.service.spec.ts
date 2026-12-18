@@ -1,16 +1,16 @@
 import { Test, TestingModule } from '@nestjs/testing';
 import { HttpService } from '@nestjs/axios';
 import { BibleService } from './bible.service';
+import { LlmService } from '../llm/llm.service';
 
 describe('BibleService', () => {
   let service: BibleService;
 
-  beforeAll(() => {
-    process.env.OPENAI_API_KEY = 'mock-key';
-  });
-
   const mockHttpService = {
     get: jest.fn(),
+  };
+  const mockLlmService = {
+    createChatCompletion: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -20,6 +20,10 @@ describe('BibleService', () => {
         {
           provide: HttpService,
           useValue: mockHttpService,
+        },
+        {
+          provide: LlmService,
+          useValue: mockLlmService,
         },
       ],
     }).compile();

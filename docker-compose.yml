@@ -1,0 +1,14 @@
+services:
+  emmaus:
+    build: .
+    container_name: emmaus
+    restart: unless-stopped
+    env_file:
+      - .env
+    ports:
+      - "${PORT:-3000}:3000"
+    volumes:
+      - baileys_auth:/app/baileys_auth_info
+
+volumes:
+  baileys_auth:

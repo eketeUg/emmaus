@@ -1,16 +1,16 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { HttpService } from '@nestjs/axios';
 import { firstValueFrom } from 'rxjs';
-import OpenAI from 'openai';
+import { LlmService } from '../llm/llm.service';
 
 @Injectable()
 export class BibleService {
   private readonly logger = new Logger(BibleService.name);
-  private readonly openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
 
-  constructor(private readonly http: HttpService) {}
+  constructor(
+    private readonly http: HttpService,
+    private readonly llmService: LlmService,
+  ) {}
 
   async handleBibleRequest(text: string): Promise<string> {
     try {
@@ -29,8 +29,7 @@ Return ONLY valid JSON:
 }
 `;
 
-      const analysis = await this.openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+      const analysis = await this.llmService.createChatCompletion({
         temperature: 0,
         messages: [
           { role: 'system', content: prompt },
@@ -58,15 +57,31 @@ Return ONLY valid JSON:
     }
   }
 
-  async fetchVerse(reference: string): Promise<string | null> {
+  async fetchVerse(
+    reference: string,
+    translation = 'web',
+  ): Promise<string | null> {
     try {
-      const url = `https://bible-api.com/${encodeURIComponent(reference)}?translation=web`;
+      const trans = translation.toLowerCase().trim();
+      const url = `https://bible-api.com/${encodeURIComponent(reference)}?translation=${encodeURIComponent(trans)}`;
       const response = await firstValueFrom(this.http.get(url));
       if (response.data && response.data.text) {
         return response.data.text.trim();
       }
       return null;
     } catch {
+      // If requested translation failed and was not 'web', fallback to 'web'
+      if (translation !== 'web') {
+        try {
+          const fallbackUrl = `https://bible-api.com/${encodeURIComponent(reference)}?translation=web`;
+          const fallbackRes = await firstValueFrom(this.http.get(fallbackUrl));
+          if (fallbackRes.data && fallbackRes.data.text) {
+            return fallbackRes.data.text.trim();
+          }
+        } catch {
+          return null;
+        }
+      }
       return null;
     }
   }
@@ -85,12 +100,15 @@ ${reference}:
 "${verseText}"
 ---
 Write a reply that:
-1. Presents the scripture clearly.
+1. Presents the scripture in a clean monospace code block with bold title:
+📖 *${reference}*
+\`\`\`
+"${verseText}"
+\`\`\`
 2. Offers a brief, encouraging, and warm reflection on the passage, aligning it to their query if relevant.
-3. Keeps it concise, conversational, and suitable for a WhatsApp message. Use paragraphs and bold text for emphasis.
+3. Keeps it concise, conversational, and suitable for a WhatsApp message.
 `;
-    const response = await this.openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    const response = await this.llmService.createChatCompletion({
       messages: [{ role: 'user', content: prompt }],
     });
     return response.choices[0].message.content || '';
@@ -107,8 +125,7 @@ Write a reply that:
 3. Keep the tone loving, encouraging, and conversational.
 4. Keep it concise and suitable for a WhatsApp message.
 `;
-    const response = await this.openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    const response = await this.llmService.createChatCompletion({
       messages: [{ role: 'user', content: prompt }],
     });
     return response.choices[0].message.content || '';

@@ -21,8 +21,35 @@ export class User {
   @Prop()
   name: string;
 
-  @Prop({ default: false })
+  @Prop({ default: true })
   allowMemory?: boolean;
+
+  @Prop({ default: 'web' })
+  preferredTranslation?: string;
+
+  @Prop({ default: true })
+  devotionalEnabled?: boolean;
+
+  @Prop({ default: true })
+  checkinEnabled?: boolean;
+
+  @Prop({ default: true })
+  allowOutboundMessages?: boolean;
+
+  @Prop()
+  lastInteractionAt?: Date;
+
+  @Prop()
+  currentSessionId?: string;
+
+  @Prop({ default: false })
+  onboarded?: boolean;
+
+  @Prop({ default: 'NOT_STARTED' })
+  onboardingStep?: string;
+
+  @Prop()
+  spiritualSummary?: string;
 }
 
 export const UserSchema = SchemaFactory.createForClass(User);

@@ -8,13 +8,12 @@ import { MemoryService } from '../memory/memory.service';
 import { BibleService } from '../bible/bible.service';
 import { PrayerService } from '../prayer/prayer.service';
 import { CheckinsService } from '../checkins/checkins.service';
+import { DevotionService } from '../devotion/devotion.service';
+import { BaileysService } from '../baileys/baileys.service';
+import { LlmService } from '../llm/llm.service';
 
 describe('MessagesService', () => {
   let service: MessagesService;
-
-  beforeAll(() => {
-    process.env.OPENAI_API_KEY = 'mock-key';
-  });
 
   const mockUsersService = {};
   const mockIntentsService = {};
@@ -23,6 +22,12 @@ describe('MessagesService', () => {
   const mockBibleService = {};
   const mockPrayerService = {};
   const mockCheckinsService = {};
+  const mockDevotionService = {};
+  const mockBaileysService = {};
+  const mockLlmService = {
+    createChatCompletion: jest.fn(),
+    transcribeAudio: jest.fn(),
+  };
   const mockHttpService = {};
 
   beforeEach(async () => {
@@ -36,6 +41,9 @@ describe('MessagesService', () => {
         { provide: BibleService, useValue: mockBibleService },
         { provide: PrayerService, useValue: mockPrayerService },
         { provide: CheckinsService, useValue: mockCheckinsService },
+        { provide: DevotionService, useValue: mockDevotionService },
+        { provide: BaileysService, useValue: mockBaileysService },
+        { provide: LlmService, useValue: mockLlmService },
         { provide: HttpService, useValue: mockHttpService },
       ],
     }).compile();

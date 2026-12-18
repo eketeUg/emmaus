@@ -20,4 +20,17 @@ export class UsersService {
   async findAll(): Promise<UserDocument[]> {
     return this.userModel.find().exec();
   }
+
+  async findByWhatsappId(whatsappId: string): Promise<UserDocument | null> {
+    return this.userModel.findOne({ whatsappId }).exec();
+  }
+
+  async updatePreferences(
+    whatsappId: string,
+    updates: Partial<User>,
+  ): Promise<UserDocument | null> {
+    return this.userModel
+      .findOneAndUpdate({ whatsappId }, { $set: updates }, { new: true })
+      .exec();
+  }
 }

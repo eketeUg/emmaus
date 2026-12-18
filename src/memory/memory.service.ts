@@ -13,34 +13,45 @@ export class MemoryService {
     whatsappId: string,
     role: 'user' | 'assistant',
     content: string,
-    allowMemory = false,
+    sessionId?: string,
+    isClosure = false,
   ): Promise<void> {
-    if (!allowMemory) {
-      return;
-    }
     await this.memoryModel.create({
       whatsappId,
       role,
       content,
+      sessionId,
+      isClosure,
     });
   }
 
   async getRecentContext(
     whatsappId: string,
-    limit = 10,
+    sessionId?: string,
+    limit = 12,
   ): Promise<{ role: 'user' | 'assistant'; content: string }[]> {
+    const filter: any = { whatsappId };
+    if (sessionId) {
+      filter.sessionId = sessionId;
+    }
+
     const docs = await this.memoryModel
-      .find({ whatsappId })
+      .find(filter)
       .sort({ createdAt: -1 })
       .limit(limit)
       .exec();
 
     // Reverse to get chronological order (oldest first)
-    return docs
-      .reverse()
-      .map((doc) => ({
-        role: doc.role,
-        content: doc.content,
-      }));
+    return docs.reverse().map((doc) => ({
+      role: doc.role,
+      content: doc.content,
+    }));
+  }
+
+  async getSessionMessages(whatsappId: string, sessionId: string) {
+    return this.memoryModel
+      .find({ whatsappId, sessionId })
+      .sort({ createdAt: 1 })
+      .exec();
   }
 }

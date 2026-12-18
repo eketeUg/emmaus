@@ -1,12 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import OpenAI from 'openai';
 import { Intent } from './intent.enum';
+import { LlmService } from '../llm/llm.service';
 
 @Injectable()
 export class IntentsService {
-  private openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
+  constructor(private readonly llmService: LlmService) {}
 
   async classify(text: string): Promise<Intent> {
     // 🔒 SAFETY FIRST
@@ -14,8 +12,7 @@ export class IntentsService {
       return Intent.HARD_MOMENT;
     }
 
-    const response = await this.openai.chat.completions.create({
-      model: 'gpt-4o-mini',
+    const response = await this.llmService.createChatCompletion({
       temperature: 0,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },

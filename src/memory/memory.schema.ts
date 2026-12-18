@@ -14,7 +14,13 @@ export class Memory {
   @Prop({ required: true })
   content: string;
 
-  @Prop({ default: Date.now, index: { expires: '30d' } })
+  @Prop({ index: true })
+  sessionId?: string;
+
+  @Prop({ default: false })
+  isClosure?: boolean;
+
+  @Prop({ default: Date.now, index: { expires: '48h' } })
   createdAt?: Date;
 }
 

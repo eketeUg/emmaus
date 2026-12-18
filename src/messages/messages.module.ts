@@ -9,6 +9,8 @@ import { MemoryModule } from '../memory/memory.module';
 import { BibleModule } from '../bible/bible.module';
 import { PrayerModule } from '../prayer/prayer.module';
 import { CheckinsModule } from '../checkins/checkins.module';
+import { DevotionModule } from '../devotion/devotion.module';
+import { BaileysModule } from '../baileys/baileys.module';
 
 @Module({
   imports: [
@@ -18,8 +20,10 @@ import { CheckinsModule } from '../checkins/checkins.module';
     HardMomentsModule,
     MemoryModule,
     BibleModule,
-    PrayerModule,
+    forwardRef(() => PrayerModule),
     forwardRef(() => CheckinsModule),
+    forwardRef(() => DevotionModule),
+    forwardRef(() => BaileysModule),
   ],
   providers: [MessagesService],
   controllers: [MessagesController],

@@ -2,23 +2,21 @@ import { Injectable, Logger, Inject, forwardRef } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model } from 'mongoose';
 import { Cron, CronExpression } from '@nestjs/schedule';
-import OpenAI from 'openai';
 import { Checkin } from './checkins.schema';
 import { UsersService } from '../users/users.service';
 import { MessagesService } from '../messages/messages.service';
+import { LlmService } from '../llm/llm.service';
 
 @Injectable()
 export class CheckinsService {
   private readonly logger = new Logger(CheckinsService.name);
-  private readonly openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  });
 
   constructor(
     @InjectModel(Checkin.name) private readonly checkinModel: Model<Checkin>,
     private readonly usersService: UsersService,
     @Inject(forwardRef(() => MessagesService))
     private readonly messagesService: MessagesService,
+    private readonly llmService: LlmService,
   ) {}
 
   async logCheckin(
@@ -50,8 +48,7 @@ Return ONLY valid JSON:
 }
 `;
 
-      const response = await this.openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+      const response = await this.llmService.createChatCompletion({
         temperature: 0,
         messages: [{ role: 'user', content: prompt }],
       });
@@ -74,8 +71,7 @@ Write a gentle, conversational WhatsApp response that:
 5. Keeps it concise (1-2 paragraphs), conversational, and caring.
 `;
 
-      const replyResponse = await this.openai.chat.completions.create({
-        model: 'gpt-4o-mini',
+      const replyResponse = await this.llmService.createChatCompletion({
         messages: [{ role: 'user', content: replyPrompt }],
       });
 
@@ -86,14 +82,32 @@ Write a gentle, conversational WhatsApp response that:
     }
   }
 
-  @Cron(CronExpression.EVERY_DAY_AT_9AM)
+  @Cron('0 12 * * *') // Daily at 12:00 PM (Noon heart check-in)
   async sendDailyCheckins() {
-    this.logger.log('Starting daily outbound check-ins...');
+    this.logger.log('Starting daily outbound heart check-ins...');
     try {
       const users = await this.usersService.findAll();
       for (const user of users) {
-        const message = `Hi ${user.name || 'friend'}, this is Emmaus. 🌅 Just checking in—how is your heart doing today?`;
-        await this.messagesService.sendMessage(user.whatsappId, message);
+        if (
+          user.allowOutboundMessages === false ||
+          user.checkinEnabled === false ||
+          user.onboarded === false
+        ) {
+          continue;
+        }
+
+        const name = user.name ? ` ${user.name}` : ' friend';
+        const message = `Hi${name}, this is Emmaus. 🕊️\n\nTaking a quiet moment in the middle of the day—how is your heart feeling right now?`;
+
+        await this.messagesService.sendInteractiveButtons(
+          user.whatsappId,
+          message,
+          [
+            { id: 'mood_peaceful', title: '😊 Peaceful & Good' },
+            { id: 'mood_okay', title: '😐 Doing Okay' },
+            { id: 'mood_burdened', title: '😔 Feeling Heavy' },
+          ],
+        );
       }
       this.logger.log(`Successfully sent check-ins to ${users.length} users.`);
     } catch (error) {
