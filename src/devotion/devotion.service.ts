@@ -107,6 +107,12 @@ _${devotion.prayer}_`;
 
   @Cron('0 8 * * *') // Daily at 8:00 AM
   async sendDailyDevotions() {
+    if (process.env.DAILY_OUTREACH_ENABLED !== 'true') {
+      this.logger.log(
+        'Daily outreach is off (DAILY_OUTREACH_ENABLED != true).',
+      );
+      return;
+    }
     this.logger.log('Starting daily morning devotional delivery...');
     try {
       const todayDevotion = await this.getTodayDevotion();

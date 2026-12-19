@@ -127,6 +127,12 @@ Write a prayer that:
 
   @Cron('0 14 * * *') // Daily at 2:00 PM
   async sendPrayerFollowUps() {
+    if (process.env.DAILY_OUTREACH_ENABLED !== 'true') {
+      this.logger.log(
+        'Daily outreach is off (DAILY_OUTREACH_ENABLED != true).',
+      );
+      return;
+    }
     this.logger.log('Checking for active prayers to follow up on...');
     try {
       const threeDaysAgo = new Date();

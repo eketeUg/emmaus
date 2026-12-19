@@ -84,6 +84,12 @@ Write a gentle, conversational WhatsApp response that:
 
   @Cron('0 12 * * *') // Daily at 12:00 PM (Noon heart check-in)
   async sendDailyCheckins() {
+    if (process.env.DAILY_OUTREACH_ENABLED !== 'true') {
+      this.logger.log(
+        'Daily outreach is off (DAILY_OUTREACH_ENABLED != true).',
+      );
+      return;
+    }
     this.logger.log('Starting daily outbound heart check-ins...');
     try {
       const users = await this.usersService.findAll();
