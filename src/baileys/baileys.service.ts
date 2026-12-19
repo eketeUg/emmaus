@@ -150,14 +150,45 @@ export class BaileysService implements OnModuleInit {
           const userIdentifier = remoteJid;
           this.logger.log(`Received message from ${userIdentifier}: "${text}"`);
 
-          await this.messagesService.processIncomingTextMessage(
-            userIdentifier,
-            text,
+          // Blue ticks + "typing..." while the reply is prepared
+          await this.markRead(msg.key);
+          await this.setPresence(remoteJid, 'composing');
+          // WhatsApp drops "typing" after ~10s, so refresh it while working
+          const typingTimer = setInterval(
+            () => void this.setPresence(remoteJid, 'composing'),
+            8000,
           );
+
+          try {
+            await this.messagesService.processIncomingTextMessage(
+              userIdentifier,
+              text,
+            );
+          } finally {
+            // Stop typing even if no reply was sent or an error happened
+            clearInterval(typingTimer);
+            await this.setPresence(remoteJid, 'paused');
+          }
         }
       });
     } catch (error) {
       this.logger.error('Error connecting to WhatsApp via Baileys:', error);
+    }
+  }
+
+  async markRead(key: any) {
+    try {
+      await this.sock?.readMessages([key]);
+    } catch (error) {
+      this.logger.debug(`Failed to mark message as read: ${error}`);
+    }
+  }
+
+  async setPresence(jid: string, state: 'composing' | 'paused') {
+    try {
+      await this.sock?.sendPresenceUpdate(state, jid);
+    } catch (error) {
+      this.logger.debug(`Failed to set presence: ${error}`);
     }
   }
 
@@ -171,6 +202,7 @@ export class BaileysService implements OnModuleInit {
       const jid = to.includes('@') ? to : `${to}@s.whatsapp.net`;
 
       await this.sock.sendMessage(jid, { text: message });
+      await this.setPresence(jid, 'paused');
       this.logger.log(`Sent Baileys message to ${jid}`);
     } catch (error) {
       this.logger.error(`Failed to send Baileys message to ${to}:`, error);

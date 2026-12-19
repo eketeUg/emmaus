@@ -42,6 +42,9 @@ export class MessagesService {
     const from = message.from; // WhatsApp number
     let text = '';
 
+    // Blue ticks + "typing..." indicator (Meta Cloud API)
+    await this.markReadAndTypeMeta(message.id);
+
     // Step 1: Extract content according to message type
     if (message.type === 'text') {
       text = message.text?.body || '';
@@ -611,6 +614,42 @@ Conversation Flow & Context Guidelines:
         'Baileys not active/connected, trying Meta Cloud API fallback...',
       );
       return this.sendMetaMessage(to, message);
+    }
+  }
+
+  // Marks an incoming message as read and shows the typing indicator.
+  // Meta clears the indicator when we reply, or after 25 seconds.
+  private async markReadAndTypeMeta(messageId?: string) {
+    if (
+      !messageId ||
+      !process.env.WHATSAPP_PHONE_ID ||
+      !process.env.WHATSAPP_TOKEN
+    ) {
+      return;
+    }
+    try {
+      const url = `https://graph.facebook.com/v22.0/${process.env.WHATSAPP_PHONE_ID}/messages`;
+      await firstValueFrom(
+        this.http.post(
+          url,
+          {
+            messaging_product: 'whatsapp',
+            status: 'read',
+            message_id: messageId,
+            typing_indicator: { type: 'text' },
+          },
+          {
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${process.env.WHATSAPP_TOKEN}`,
+            },
+          },
+        ),
+      );
+    } catch (error) {
+      this.logger.debug(
+        `Failed to send read/typing indicator: ${JSON.stringify(error.response?.data || error.message)}`,
+      );
     }
   }
 
