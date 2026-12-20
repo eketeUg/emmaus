@@ -113,10 +113,14 @@ export class MessagesService {
 
     if (!text.trim()) return;
 
-    await this.processIncomingTextMessage(from, text);
+    await this.processIncomingTextMessage(from, text, message.type === 'audio');
   }
 
-  async processIncomingTextMessage(from: string, text: string) {
+  async processIncomingTextMessage(
+    from: string,
+    text: string,
+    viaVoiceNote = false,
+  ) {
     // Step 2: Ensure user exists and manage session lifecycle
     const user = await this.usersService.findOrCreate(from);
     const now = new Date();
@@ -312,7 +316,8 @@ Conversation Flow & Context Guidelines:
      Yes, I will uphold you with the right hand of my righteousness."
      \`\`\`
    - Use bold (*text*) strictly for single-line headings or key phrases, not whole multi-line paragraphs.
-   - Keep paragraphs short, readable, and beautifully spaced.`,
+   - Keep paragraphs short, readable, and beautifully spaced.
+10. Voice Notes: Users CAN send voice notes. They are automatically transcribed to text before you see them. If a user asks whether you received or can understand their voice note, say yes warmly.${viaVoiceNote ? ' The latest user message below was sent as a voice note and has been transcribed for you. Respond to its content naturally, and do not say you cannot process voice notes.' : ''}`,
         },
         ...recentMessages,
         { role: 'user', content: text },
